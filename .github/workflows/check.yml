@@ -1,0 +1,16 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node checks/verify-math.mjs
+      - run: node checks/verify-site.mjs

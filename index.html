@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Debt Free Age</title>
+  <meta name="description" content="See how long until your debts are paid off, and how old you will be when you are debt-free. Everything stays in your browser.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none';">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#answer">Skip to your debt-free date</a>
+  <header class="site-header">
+    <div class="container">
+      <p class="wordmark">Debt Free Age</p>
+      <p class="lede">See how long until your debts are paid off, and how old you will be when you are debt-free.</p>
+      <p class="privacy-line">Private by design. Your numbers stay in this browser. Nothing is stored, tracked, or sent.</p>
+    </div>
+  </header>
+  <noscript>
+    <p class="noscript">Turn on JavaScript to calculate in your browser. Your numbers are still not sent anywhere.</p>
+  </noscript>
+  <main class="container">
+    <section class="answer" id="answer" aria-live="polite">
+      <p class="eyebrow" id="answer-kicker">Estimate</p>
+      <h1 id="headline-date">Your debt-free date will show here</h1>
+      <p class="headline-age" id="headline-age"></p>
+      <p class="headline-note" id="headline-note">Add a balance, a yearly interest rate, and a repayment on a debt.</p>
+    </section>
+
+    <section class="panel you-panel" aria-labelledby="you-heading">
+      <h2 id="you-heading" class="panel-title">About you</h2>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label for="age">Your age</label>
+          <input id="age" type="number" inputmode="decimal" min="0" max="130" step="any" autocomplete="off" aria-describedby="age-hint">
+          <p class="hint" id="age-hint">Years old today. Payoff age counts forward as if today were your birthday.</p>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="currency">Currency symbol</label>
+          <select id="currency" aria-describedby="currency-hint"></select>
+          <p class="hint" id="currency-hint">Numbers and dates use this browser's language. The symbol is only a label.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="debts-section" aria-labelledby="debts-heading">
+      <h2 id="debts-heading">Your debts</h2>
+      <p class="section-intro">Each debt is worked out on its own. Paying one off does not change the others.</p>
+      <div id="debts"></div>
+      <p id="debts-empty" hidden>No debts yet. Add one when you are ready.</p>
+      <button type="button" class="add-button" id="add-debt">+ Add a debt</button>
+    </section>
+
+    <section class="explainer">
+      <h2>How the numbers work</h2>
+      <p>Each debt uses the same calculation as a home-loan payoff spreadsheet. The balance that interest is charged on is what you still owe, minus any offset. The offset is treated as a fixed amount. An extra repayment is added to every payment. The rate is assumed to stay the same.</p>
+      <p>The number of repayments left is n = −ln(1 − rB/P) / ln(1+r). B is the balance after the offset, P is the payment, and r is the yearly rate divided by the payments in a year: 12 monthly, 26 fortnightly, or 52 weekly. If the rate is zero, the balance is divided by the payment. The payoff date counts that time forward from today. Years and months follow the spreadsheet’s rounding, which can show 12 months. Repayments left are shown with their fraction, because the date is based on the exact count rather than a whole number rounded for display.</p>
+      <p>If a payment is less than or equal to the interest due that period, the balance would not fall. That debt has no payoff date and is left out of the debt-free age.</p>
+      <h2>Privacy</h2>
+      <p>Everything runs in this browser. Debt Free Age does not use analytics, cookies, local storage, or session storage. It does not send your numbers anywhere, it does not put them in the address bar, and it does not load fonts, scripts, or trackers from anyone else. Close the tab and the numbers are gone.</p>
+      <h2>A note, not advice</h2>
+      <p>These are estimates, not financial advice. A lender’s own figure can differ, especially when interest is charged daily. Check the numbers with your lender before you rely on them.</p>
+    </section>
+  </main>
+  <div class="sticky-summary" id="sticky-summary" hidden aria-hidden="true">
+    <p id="sticky-date"></p>
+    <p id="sticky-age"></p>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
