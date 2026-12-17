@@ -439,7 +439,7 @@ export function headlineCopy(summary, age) {
       emphasis: "",
       plain: "",
       age: "",
-      note: "Add your debts below to see it.",
+      note: "Add your balance, interest rate, and repayment below to see yours.",
     };
   }
 

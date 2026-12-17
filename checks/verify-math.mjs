@@ -311,7 +311,7 @@ assert(noAge.kicker === "Estimated debt-free date", "no-age label");
 assert(noAge.lead === dateParts.lead && noAge.emphasis === dateParts.emphasis, `no-age headline: ${noAge.lead}${noAge.emphasis}`);
 assert(noAge.age === `${formatTimeUntil(summary.monthOffset)} from now`, "no-age time line");
 const empty = headlineCopy({ payableCount: 0, excluded: [], invalid: 0 }, { status: "missing" });
-assert(empty.prompt === true && empty.kicker === "" && empty.note === "Add your debts below to see it.", "empty headline");
+assert(empty.prompt === true && empty.kicker === "" && empty.note === "Add your balance, interest rate, and repayment below to see yours.", "empty headline");
 
 // The sheet still stores 2 years and 12 months. Only the words change.
 assert(fromHome.timeSaved.years === 2 && fromHome.timeSaved.months === 12, "stored time saved stays 2 years, 12 months");
