@@ -70,6 +70,18 @@ export function removeDebt(state, id) {
   state.debts = state.debts.filter((debt) => debt.id !== id);
 }
 
+/** Save a renamed debt. A blank name returns to the type’s default and follows later type changes. */
+export function commitDebtName(debt, raw) {
+  const trimmed = String(raw ?? "").trim();
+  if (trimmed === "") {
+    debt.name = typeLabel(debt.type);
+    debt.nameTouched = false;
+    return;
+  }
+  debt.name = trimmed;
+  debt.nameTouched = true;
+}
+
 export function setDebtField(debt, field, value) {
   if (field === "name") {
     debt.name = value;

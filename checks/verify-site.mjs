@@ -32,6 +32,11 @@ assert(html.includes('href="css/bootstrap.min.css"'), "bootstrap css is local");
 assert(html.includes('href="css/app.css"'), "app css is local");
 assert(html.includes('href="favicon.svg"'), "favicon is local");
 assert(/Privacy/i.test(html) && /not financial advice/i.test(html), "privacy and disclaimer are in the page");
+assert(html.includes("site-footer"), "privacy and disclaimer live in the footer");
+assert(!html.includes("How the numbers work"), "maths explainer is not on the page");
+assert(!html.includes("Each debt is worked out"), "duplicate debt intro is gone");
+assert(!html.includes("privacy-line"), "header privacy line is gone");
+assert(!html.includes("About you"), "about-you heading is gone");
 
 const source = [html, appCss, ...js.map((file) => file.text)].join("\n");
 const banned = [
@@ -49,7 +54,14 @@ const banned = [
 for (const token of banned) {
   assert(!source.includes(token), `found ${token}`);
 }
-assert(!/https?:\/\//.test(source), "html, app css, or js references an external URL");
+const pageUrls = source.match(/https?:\/\/[^"'\s)]+/g) ?? [];
+assert(
+  pageUrls.every((url) => url === "http://www.w3.org/2000/svg"),
+  "html, app css, or js references an external URL",
+);
+assert(source.includes("Edit name"), "name edit control has an accessible name");
+assert(source.includes("aria-expanded"), "extra repayment toggle exposes expanded state");
+assert(source.includes("+ Add extra repayment"), "extra repayment starts behind a toggle");
 
 for (const file of js) {
   assert(!/from\s+["']https?:/.test(file.text), `${file.name} imports a remote module`);

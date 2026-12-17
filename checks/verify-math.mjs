@@ -11,7 +11,7 @@
  * depend on the clock.
  */
 
-import { createDebt, debtToCalcInput, annualRateFromPercentInput, addDebt, createInitialState, setDebtField } from "../js/state.js";
+import { createDebt, debtToCalcInput, annualRateFromPercentInput, addDebt, createInitialState, setDebtField, commitDebtName } from "../js/state.js";
 import {
   activeColumn,
   ageAtPayoff,
@@ -273,6 +273,12 @@ assert(added.name === "Car loan", "untouched name follows the type");
 setDebtField(added, "name", "Daily driver");
 setDebtField(added, "type", "personal");
 assert(added.name === "Daily driver", "a typed name stays put");
+commitDebtName(added, "   ");
+assert(added.name === "Personal loan" && added.nameTouched === false, "a blank name returns to the type");
+commitDebtName(added, "  Weekend car ");
+assert(added.name === "Weekend car" && added.nameTouched === true, "a saved name is trimmed");
+setDebtField(added, "type", "other");
+assert(added.name === "Weekend car", "a saved name does not follow the type");
 
 const homeSchedule = calculateSchedule(debtToCalcInput(home, today));
 const low = createDebt("low", "credit");
