@@ -2,6 +2,8 @@
  * In-memory page state. Nothing here is written to storage or the URL.
  */
 
+import { DEFAULT_CURRENCY_ID } from "./format.js";
+
 export const DEBT_TYPES = [
   { id: "home", label: "Home loan", offset: true },
   { id: "credit", label: "Credit card", offset: false },
@@ -52,7 +54,7 @@ export function createDebt(id, type = "home") {
 export function createInitialState() {
   return {
     age: "",
-    currency: "none",
+    currency: DEFAULT_CURRENCY_ID,
     nextId: 2,
     debts: [createDebt("d1", "home")],
   };

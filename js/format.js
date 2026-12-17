@@ -3,9 +3,12 @@
  * Numbers and dates follow the browser language via Intl.
  */
 
+/** Starting currency: the plain $ sign. A$ stays a separate choice. */
+export const DEFAULT_CURRENCY_ID = "dollar";
+
 export const CURRENCIES = [
   { id: "none", label: "No symbol", symbol: "" },
-  { id: "dollar", label: "$", symbol: "$" },
+  { id: DEFAULT_CURRENCY_ID, label: "$", symbol: "$" },
   { id: "nzd", label: "NZ$", symbol: "NZ$" },
   { id: "aud", label: "A$", symbol: "A$" },
   { id: "usd", label: "US$", symbol: "US$" },
