@@ -11,7 +11,7 @@
  * depend on the clock.
  */
 
-import { createDebt, debtToCalcInput, annualRateFromPercentInput, addDebt, createInitialState, setDebtField, commitDebtName } from "../js/state.js";
+import { createDebt, debtToCalcInput, annualRateFromPercentInput, addDebt, createInitialState, setDebtField, commitDebtName, displayName } from "../js/state.js";
 import {
   activeColumn,
   ageAtPayoff,
@@ -272,16 +272,19 @@ const added = addDebt(state);
 assert(state.currency === DEFAULT_CURRENCY_ID, "a new debt keeps the page currency");
 assert(added.type === "credit", "second debt defaults to a credit card");
 setDebtField(added, "type", "car");
-assert(added.name === "Car loan", "untouched name follows the type");
+assert(added.name === "" && displayName(added) === "Car loan", "an unset name shows the type");
 setDebtField(added, "name", "Daily driver");
 setDebtField(added, "type", "personal");
-assert(added.name === "Daily driver", "a typed name stays put");
+assert(added.name === "Daily driver" && displayName(added) === "Daily driver", "a custom name stays when the type changes");
 commitDebtName(added, "   ");
-assert(added.name === "Personal loan" && added.nameTouched === false, "a blank name returns to the type");
+assert(added.name === "" && displayName(added) === "Personal loan", "a blank name falls back to the type");
 commitDebtName(added, "  Weekend car ");
-assert(added.name === "Weekend car" && added.nameTouched === true, "a saved name is trimmed");
+assert(added.name === "Weekend car" && displayName(added) === "Weekend car", "a saved name is trimmed");
 setDebtField(added, "type", "other");
-assert(added.name === "Weekend car", "a saved name does not follow the type");
+assert(added.name === "Weekend car" && displayName(added) === "Weekend car", "a saved name does not follow the type");
+commitDebtName(added, "Other");
+setDebtField(added, "type", "home");
+assert(added.name === "Other" && displayName(added) === "Other", "a name that matched the previous type is kept");
 
 const homeSchedule = calculateSchedule(debtToCalcInput(home, today));
 const low = createDebt("low", "credit");
