@@ -16,7 +16,7 @@ import {
   formatTimeUntil,
   payoffAgeInYears,
 } from "./format.js";
-import { DEBT_TYPES, FREQUENCIES, displayName, typeHasOffset } from "./state.js";
+import { DEBT_TYPES, FREQUENCIES, displayName, typeHasOffset, typeLabel } from "./state.js";
 
 const PERIOD_LABEL = {
   Weekly: "week",
@@ -115,7 +115,6 @@ export function createCard(debt) {
   const fields = el(
     "div",
     { class: "debt-fields" },
-    field("Type", typeSelect, { wide: true }),
     field("Balance owing", moneyControl(numberInput(balanceId, "balance"))),
     field("Interest rate", rateControl(numberInput(rateId, "rate"))),
     field("Repayment", repayLine(moneyControl(numberInput(repaymentId, "repayment")), frequencySelect), { wide: true }),
@@ -128,7 +127,7 @@ export function createCard(debt) {
   return el(
     "article",
     { class: "debt-card", "data-id": debt.id, "aria-labelledby": `${debt.id}-title` },
-    nameBlock(debt),
+    nameBlock(debt, typeSelect),
     fields,
     results,
     remove,
@@ -141,55 +140,75 @@ function extrasToggleLabel(debt) {
   return hasExtra || hasOffset ? "Extra repayment added" : "+ Add extra repayment";
 }
 
-function nameBlock(debt) {
+function nameBlock(debt, typeSelect) {
+  const nameId = `${debt.id}-name`;
+  const editorId = `${debt.id}-identity`;
   const title = el("h3", { class: "debt-title", id: `${debt.id}-title` });
   title.textContent = displayName(debt);
-  const edit = el("button", { type: "button", class: "name-edit", "aria-label": "Edit name" });
+
+  const edit = el("button", {
+    type: "button",
+    class: "name-edit",
+    "aria-label": "Edit name and type",
+    "aria-expanded": "false",
+    "aria-controls": editorId,
+  });
   edit.append(pencilIcon());
-  const block = el("div", { class: "name-block" }, title, edit);
-  edit.addEventListener("click", () => openNameEditor(block, debt));
-  return block;
-}
+  const view = el("div", { class: "name-view" }, title, edit);
 
-function openNameEditor(block, debt) {
-  const card = block.closest("[data-id]");
-  if (!card || card.dataset.editingName === "true") return;
-  const title = block.querySelector(".debt-title");
-  const edit = block.querySelector(".name-edit");
-  card.dataset.editingName = "true";
-  title.hidden = true;
-  edit.hidden = true;
-
-  const input = el("input", {
+  const nameInput = el("input", {
     type: "text",
+    id: nameId,
     class: "name-input",
     maxlength: "60",
     autocomplete: "off",
-    "aria-label": "Debt name",
   });
-  input.value = displayName(debt);
-  block.append(input);
-  input.focus();
-  input.select();
+  nameInput.placeholder = typeLabel(debt.type);
+  nameInput.value = debt.name;
 
-  let finished = false;
+  const editor = el(
+    "div",
+    { class: "name-editor", id: editorId, hidden: true },
+    field("Name", nameInput),
+    field("Type", typeSelect),
+  );
+  const block = el("div", { class: "name-block" }, view, editor);
+
   const close = (commit, restoreFocus) => {
-    if (finished || card.dataset.editingName !== "true") return;
-    finished = true;
-    const value = input.value;
+    const card = block.closest("[data-id]");
+    if (!card || card.dataset.editingName !== "true") return;
+    const value = nameInput.value;
     card.dataset.editingName = "false";
-    input.remove();
-    title.hidden = false;
-    edit.hidden = false;
+    editor.hidden = true;
+    view.hidden = false;
+    edit.setAttribute("aria-expanded", "false");
     if (commit) {
       card.dispatchEvent(new CustomEvent("namecommit", { bubbles: true, detail: value }));
     } else {
+      nameInput.value = debt.name;
       title.textContent = displayName(debt);
+      card.setAttribute("aria-labelledby", `${debt.id}-title`);
+      card.removeAttribute("aria-label");
     }
     if (restoreFocus) edit.focus();
   };
 
-  input.addEventListener("keydown", (event) => {
+  edit.addEventListener("click", () => {
+    const card = block.closest("[data-id]");
+    if (!card || card.dataset.editingName === "true") return;
+    card.dataset.editingName = "true";
+    nameInput.value = debt.name;
+    nameInput.placeholder = typeLabel(debt.type);
+    edit.setAttribute("aria-expanded", "true");
+    card.removeAttribute("aria-labelledby");
+    card.setAttribute("aria-label", displayName(debt));
+    view.hidden = true;
+    editor.hidden = false;
+    nameInput.focus();
+    if (nameInput.value) nameInput.select();
+  });
+
+  nameInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
       close(true, true);
@@ -198,7 +217,23 @@ function openNameEditor(block, debt) {
       close(false, true);
     }
   });
-  input.addEventListener("blur", () => close(true, false));
+  typeSelect.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close(false, true);
+    }
+  });
+  editor.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && editor.contains(event.relatedTarget)) return;
+    const card = block.closest("[data-id]");
+    setTimeout(() => {
+      if (!card || card.dataset.editingName !== "true") return;
+      if (editor.contains(document.activeElement)) return;
+      close(true, false);
+    }, 0);
+  });
+
+  return block;
 }
 
 function pencilIcon() {
@@ -261,8 +296,18 @@ export function syncCardChrome(card, debt) {
   const name = displayName(debt);
   card.querySelector("[data-action=remove]").setAttribute("aria-label", `Remove ${name}`);
   card.querySelector("[data-offset-wrap]").hidden = !typeHasOffset(debt.type);
-  if (card.dataset.editingName !== "true") {
-    card.querySelector(".debt-title").textContent = name;
+  card.querySelector(".debt-title").textContent = name;
+  const nameInput = card.querySelector(".name-input");
+  if (nameInput) nameInput.placeholder = typeLabel(debt.type);
+  const typeSelect = card.querySelector("[data-field=type]");
+  if (typeSelect && typeSelect.value !== debt.type) typeSelect.value = debt.type;
+  if (card.dataset.editingName === "true") {
+    card.removeAttribute("aria-labelledby");
+    const draft = nameInput?.value.trim();
+    card.setAttribute("aria-label", draft || name);
+  } else {
+    card.removeAttribute("aria-label");
+    card.setAttribute("aria-labelledby", `${debt.id}-title`);
   }
   const toggle = card.querySelector(".extras-toggle");
   const extras = card.querySelector(".extras");
