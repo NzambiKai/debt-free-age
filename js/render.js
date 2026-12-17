@@ -5,6 +5,7 @@
 import { ageAtPayoff } from "./calc.js";
 import {
   CURRENCIES,
+  currencyById,
   formatAge,
   formatAmount,
   formatCount,
@@ -13,6 +14,12 @@ import {
   formatList,
 } from "./format.js";
 import { DEBT_TYPES, FREQUENCIES, displayName, typeHasOffset } from "./state.js";
+
+const PERIOD_LABEL = {
+  Weekly: "week",
+  Fortnightly: "fortnight",
+  Monthly: "month",
+};
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -28,21 +35,16 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-function field(labelText, control, hintText, hintId) {
-  const label = el("label", { for: control.id });
+function field(labelText, control, { wide = false } = {}) {
+  const labelled = control.matches?.("input, select, textarea")
+    ? control
+    : control.querySelector("input, select, textarea");
+  const label = el("label", labelled?.id ? { for: labelled.id } : {});
   label.textContent = labelText;
-  const wrap = el("div", { class: "field" }, label, control);
-  if (hintText) {
-    control.setAttribute("aria-describedby", hintId);
-    const hint = el("p", { class: "hint", id: hintId });
-    hint.textContent = hintText;
-    wrap.append(hint);
-  }
-  return wrap;
+  return el("div", { class: wide ? "field wide" : "field" }, label, control);
 }
 
 export function createCard(debt) {
-  const nameId = `${debt.id}-name`;
   const typeId = `${debt.id}-type`;
   const balanceId = `${debt.id}-balance`;
   const rateId = `${debt.id}-rate`;
@@ -50,16 +52,7 @@ export function createCard(debt) {
   const frequencyId = `${debt.id}-frequency`;
   const offsetId = `${debt.id}-offset`;
   const extraId = `${debt.id}-extra`;
-
-  const nameInput = el("input", {
-    id: nameId,
-    type: "text",
-    "data-field": "name",
-    autocomplete: "off",
-    maxlength: "60",
-    value: debt.name,
-  });
-  nameInput.value = debt.name;
+  const extrasId = `${debt.id}-extras`;
 
   const typeSelect = el("select", { id: typeId, "data-field": "type" });
   for (const type of DEBT_TYPES) {
@@ -69,24 +62,157 @@ export function createCard(debt) {
     typeSelect.append(option);
   }
 
-  const balanceInput = numberInput(balanceId, "balance");
-  const rateInput = numberInput(rateId, "rate");
-  const repaymentInput = numberInput(repaymentId, "repayment");
-
-  const frequencySelect = el("select", { id: frequencyId, "data-field": "frequency" });
+  const frequencySelect = el("select", {
+    id: frequencyId,
+    "data-field": "frequency",
+    "aria-label": "Repayment frequency",
+  });
   for (const frequency of FREQUENCIES) {
     const option = el("option", { value: frequency.value });
-    option.textContent = frequency.label;
+    option.textContent = PERIOD_LABEL[frequency.value] ?? frequency.label;
     option.selected = frequency.value === debt.frequency;
     frequencySelect.append(option);
   }
 
-  const offsetInput = numberInput(offsetId, "offset");
-  const extraInput = numberInput(extraId, "extra");
+  const offsetWrap = el(
+    "div",
+    { "data-offset-wrap": "true" },
+    field("Offset", moneyControl(numberInput(offsetId, "offset"))),
+  );
+  offsetWrap.hidden = !typeHasOffset(debt.type);
 
+  const extras = el(
+    "div",
+    { class: "extras wide", id: extrasId },
+    offsetWrap,
+    field("Extra repayment", moneyControl(numberInput(extraId, "extra"))),
+  );
+  extras.hidden = true;
+
+  const extrasToggle = el("button", {
+    type: "button",
+    class: "extras-toggle wide",
+    "aria-expanded": "false",
+    "aria-controls": extrasId,
+  });
+  extrasToggle.textContent = "+ Add extra repayment";
+  extrasToggle.addEventListener("click", () => {
+    const open = extras.hidden;
+    extras.hidden = !open;
+    extrasToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    extrasToggle.textContent = open ? "Hide extra repayment" : extrasToggleLabel(debt);
+    if (open) {
+      const focusTarget = offsetWrap.hidden
+        ? extras.querySelector("[data-field=extra]")
+        : extras.querySelector("[data-field=offset]");
+      focusTarget?.focus();
+    }
+  });
+
+  const fields = el(
+    "div",
+    { class: "debt-fields" },
+    field("Type", typeSelect, { wide: true }),
+    field("Balance owing", moneyControl(numberInput(balanceId, "balance"))),
+    field("Interest rate", rateControl(numberInput(rateId, "rate"))),
+    field("Repayment", repayLine(moneyControl(numberInput(repaymentId, "repayment")), frequencySelect), { wide: true }),
+    extrasToggle,
+    extras,
+  );
+
+  const results = el("div", { class: "debt-results", id: `${debt.id}-results` });
+  const remove = removeButton(debt);
+  return el(
+    "article",
+    { class: "debt-card", "data-id": debt.id, "aria-labelledby": `${debt.id}-title` },
+    nameBlock(debt),
+    fields,
+    results,
+    remove,
+  );
+}
+
+function extrasToggleLabel(debt) {
+  const hasExtra = debt.extra.trim() !== "";
+  const hasOffset = typeHasOffset(debt.type) && debt.offset.trim() !== "";
+  return hasExtra || hasOffset ? "Extra repayment added" : "+ Add extra repayment";
+}
+
+function nameBlock(debt) {
   const title = el("h3", { class: "debt-title", id: `${debt.id}-title` });
   title.textContent = displayName(debt);
+  const edit = el("button", { type: "button", class: "name-edit", "aria-label": "Edit name" });
+  edit.append(pencilIcon());
+  const block = el("div", { class: "name-block" }, title, edit);
+  edit.addEventListener("click", () => openNameEditor(block, debt));
+  return block;
+}
 
+function openNameEditor(block, debt) {
+  const card = block.closest("[data-id]");
+  if (!card || card.dataset.editingName === "true") return;
+  const title = block.querySelector(".debt-title");
+  const edit = block.querySelector(".name-edit");
+  card.dataset.editingName = "true";
+  title.hidden = true;
+  edit.hidden = true;
+
+  const input = el("input", {
+    type: "text",
+    class: "name-input",
+    maxlength: "60",
+    autocomplete: "off",
+    "aria-label": "Debt name",
+  });
+  input.value = displayName(debt);
+  block.append(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  const close = (commit, restoreFocus) => {
+    if (finished || card.dataset.editingName !== "true") return;
+    finished = true;
+    const value = input.value;
+    card.dataset.editingName = "false";
+    input.remove();
+    title.hidden = false;
+    edit.hidden = false;
+    if (commit) {
+      card.dispatchEvent(new CustomEvent("namecommit", { bubbles: true, detail: value }));
+    } else {
+      title.textContent = displayName(debt);
+    }
+    if (restoreFocus) edit.focus();
+  };
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      close(true, true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      close(false, true);
+    }
+  });
+  input.addEventListener("blur", () => close(true, false));
+}
+
+function pencilIcon() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("fill", "currentColor");
+  path.setAttribute(
+    "d",
+    "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+  );
+  svg.append(path);
+  return svg;
+}
+
+function removeButton(debt) {
   const remove = el("button", {
     type: "button",
     class: "icon-button",
@@ -94,63 +220,25 @@ export function createCard(debt) {
     "aria-label": `Remove ${displayName(debt)}`,
   });
   remove.append(el("span", { "aria-hidden": "true" }, document.createTextNode("×")));
+  return remove;
+}
 
-  const offsetWrap = el(
-    "div",
-    { class: "col-12 col-md-6", "data-offset-wrap": "true" },
-    field(
-      "Offset balance",
-      offsetInput,
-      "Home loans only. Treated as a fixed amount that lowers the balance interest is charged on. Leave blank for none.",
-      `${debt.id}-offset-hint`,
-    ),
-  );
-  offsetWrap.hidden = !typeHasOffset(debt.type);
+function moneyControl(input) {
+  const addon = el("span", { class: "addon currency-addon", "aria-hidden": "true" });
+  addon.hidden = true;
+  return el("div", { class: "control" }, addon, input);
+}
 
-  const fields = el(
-    "div",
-    { class: "row g-3 debt-fields" },
-    el("div", { class: "col-12 col-md-7" }, field("Name", nameInput)),
-    el("div", { class: "col-12 col-md-5" }, field("Type", typeSelect)),
-    el("div", { class: "col-12 col-md-6" }, field("Balance owing", balanceInput)),
-    el(
-      "div",
-      { class: "col-12 col-md-6" },
-      field("Interest rate (% per year)", rateInput, "For 6.2%, enter 6.2.", `${debt.id}-rate-hint`),
-    ),
-    el("div", { class: "col-12 col-md-6" }, field("Repayment each payment", repaymentInput)),
-    el(
-      "div",
-      { class: "col-12 col-md-6" },
-      field(
-        "Repayment frequency",
-        frequencySelect,
-        "Weekly is 52 payments a year, fortnightly is 26, monthly is 12.",
-        `${debt.id}-frequency-hint`,
-      ),
-    ),
-    offsetWrap,
-    el(
-      "div",
-      { class: "col-12 col-md-6" },
-      field(
-        "Extra repayment each payment",
-        extraInput,
-        "Added to every repayment. Leave blank if you are not paying extra.",
-        `${debt.id}-extra-hint`,
-      ),
-    ),
-  );
+function rateControl(input) {
+  const addon = el("span", { class: "addon addon-suffix", "aria-hidden": "true" });
+  addon.textContent = "%";
+  return el("div", { class: "control has-suffix" }, input, addon);
+}
 
-  const results = el("div", { class: "debt-results", id: `${debt.id}-results` });
-  return el(
-    "article",
-    { class: "debt-card", "data-id": debt.id, "aria-labelledby": `${debt.id}-title` },
-    title,
-    fields,
-    results,
-    remove,
-  );
+function repayLine(amount, frequency) {
+  const per = el("span", { class: "per" });
+  per.textContent = "per";
+  return el("div", { class: "repay-line" }, amount, el("div", { class: "repay-period" }, per, frequency));
 }
 
 function numberInput(id, fieldName) {
@@ -168,11 +256,23 @@ function numberInput(id, fieldName) {
 
 export function syncCardChrome(card, debt) {
   const name = displayName(debt);
-  card.querySelector(".debt-title").textContent = name;
   card.querySelector("[data-action=remove]").setAttribute("aria-label", `Remove ${name}`);
-  const nameInput = card.querySelector("[data-field=name]");
-  if (document.activeElement !== nameInput) nameInput.value = debt.name;
   card.querySelector("[data-offset-wrap]").hidden = !typeHasOffset(debt.type);
+  if (card.dataset.editingName !== "true") {
+    card.querySelector(".debt-title").textContent = name;
+  }
+  const toggle = card.querySelector(".extras-toggle");
+  const extras = card.querySelector(".extras");
+  if (toggle && extras?.hidden) toggle.textContent = extrasToggleLabel(debt);
+}
+
+export function syncCurrencyAddons(root, currencyId) {
+  const symbol = currencyById(currencyId).symbol;
+  root.querySelectorAll(".currency-addon").forEach((addon) => {
+    addon.textContent = symbol;
+    addon.hidden = symbol === "";
+    addon.parentElement.classList.toggle("has-prefix", symbol !== "");
+  });
 }
 
 export function fillCard(card, debt, schedule, age, currencyId) {

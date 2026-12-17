@@ -6,6 +6,7 @@
 import { activeColumn, calculateSchedule, summarizeDebts } from "./calc.js";
 import {
   addDebt,
+  commitDebtName,
   createInitialState,
   debtToCalcInput,
   displayName,
@@ -13,7 +14,14 @@ import {
   removeDebt,
   setDebtField,
 } from "./state.js";
-import { createCard, fillCard, fillCurrencySelect, renderHeadline, syncCardChrome } from "./render.js";
+import {
+  createCard,
+  fillCard,
+  fillCurrencySelect,
+  renderHeadline,
+  syncCardChrome,
+  syncCurrencyAddons,
+} from "./render.js";
 
 const state = createInitialState();
 const debtsRoot = document.querySelector("#debts");
@@ -41,9 +49,17 @@ addButton.addEventListener("click", () => {
   const card = createCard(debt);
   debtsRoot.append(card);
   paint();
-  const name = card.querySelector("[data-field=name]");
-  name.focus();
-  name.select();
+  card.querySelector("[data-field=balance]")?.focus();
+});
+
+debtsRoot.addEventListener("namecommit", (event) => {
+  const card = event.target.closest("[data-id]");
+  if (!card) return;
+  const debt = state.debts.find((item) => item.id === card.dataset.id);
+  if (!debt) return;
+  commitDebtName(debt, event.detail);
+  syncCardChrome(card, debt);
+  paint();
 });
 
 debtsRoot.addEventListener("input", onDebtEdit);
@@ -86,6 +102,7 @@ function onDebtEdit(event) {
 }
 
 function paint() {
+  syncCurrencyAddons(document, state.currency);
   const today = localToday();
   const age = parseAge(state.age);
   const items = [];
