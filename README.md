@@ -42,7 +42,7 @@ Derived values:
 - Repayments left: `n = −ln(1 − rB/P) / ln(1+r)`, where `B` is the balance used and `P` is the payment. This is Excel `NPER(r, −P, B)` with a future value of 0. When the rate is 0, `n = B / P`.
 - If `P` is less than or equal to the interest due that period (`B × annual rate / payments per year`), the sheet returns “Repayment too low”. The page shows a warning instead of a date and leaves that debt out of the debt-free age.
 - Years left: `n / payments per year`.
-- Years and months: `INT(years)` and `ROUND(MOD(years, 1) × 12, 0)`, using Excel’s rounding. The month count is allowed to come out as 12.
+- Years and months: `INT(years)` and `ROUND(MOD(years, 1) × 12, 0)`, using Excel’s rounding. That month count can be 12. The calculation keeps it. The page, when it writes the duration, carries 12 months into the next year and leaves out a zero years or months part.
 - Payoff date: `EDATE(today, ROUND(years × 12, 0))`. The day is clamped to the end of the month, as Excel does.
 - Interest still to pay: `n × payment − balance used`.
 - With an extra repayment, `P` is the regular repayment plus the extra. Time saved and interest saved are the difference between the two columns, and they are left blank unless both columns are numbers.
@@ -60,7 +60,7 @@ node checks/verify-math.mjs
 node checks/verify-site.mjs
 ```
 
-`checks/verify-math.mjs` locks sample inputs to results taken from the spreadsheet itself: balance, rate, repayment, frequency, offset, extra, both columns, the “12 months” rounding case, a repayment that does not cover the interest, a zero rate, and an offset that clears the balance. Payoff dates are compared as Excel serials with today fixed at 16 December 2026, which is the day those serials were read (Excel serial 46372).
+`checks/verify-math.mjs` locks sample inputs to results taken from the spreadsheet itself: balance, rate, repayment, frequency, offset, extra, both columns, the case whose stored time saved is 2 years and 12 months, a repayment that does not cover the interest, a zero rate, and an offset that clears the balance. The formatter check then shows that stored 12 months as 3 years. Payoff dates are compared as Excel serials with today fixed at 16 December 2026, which is the day those serials were read (Excel serial 46372).
 
 Those expected values were produced by loading `reference/Home-Loan-Payoff-Calculator.xlsx` in the Python `formulas` library and evaluating the sheet’s formulas (`NPER`, `EDATE`, `ROUND`, `INT`, `MOD`, `MAX`). The check does not need Python when you run it. `checks/verify-site.mjs` checks the privacy rules: the CSP, local assets only, and no storage or network calls in the page source.
 

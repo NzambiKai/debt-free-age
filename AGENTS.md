@@ -7,7 +7,7 @@ Debt Free Age is a static site. There is no build step, no framework, and no run
 - Keep payoff maths in `js/calc.js`. That file must stay pure: no DOM, no `Intl`, no `window`, no network, no storage.
 - The formulas are the ones in `reference/Home-Loan-Payoff-Calculator.xlsx`. Read the README before changing them.
 - `n = -ln(1 - rB/P) / ln(1+r)` with `r = annual rate / periods per year`, and `B` reduced by the offset. A zero rate uses `B / P`.
-- Match the sheet’s edge cases: payment at or below the period’s interest is “too low”, an offset that covers the balance is paid off today, and the years-and-months text can show 12 months.
+- Match the sheet’s edge cases: payment at or below the period’s interest is “too low”, an offset that covers the balance is paid off today, and the stored years-and-months can be 12 months. Display carries 12 months into the next year in `js/format.js`, not in `js/calc.js`.
 - After any maths or input-parsing change, run `node checks/verify-math.mjs`.
 
 ## Page

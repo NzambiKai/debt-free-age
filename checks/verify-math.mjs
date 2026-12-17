@@ -22,6 +22,7 @@ import {
   summarizeDebts,
 } from "../js/calc.js";
 import { headlineCopy } from "../js/render.js";
+import { formatAge, formatDuration } from "../js/format.js";
 
 const today = new Date(2026, 11, 16);
 
@@ -293,4 +294,23 @@ assert(copy.isDate === true, "headline has a date");
 assert(copy.age.includes("55") && copy.age.includes("2"), `headline age: ${copy.age}`);
 assert(copy.note.includes("Store card"), "headline explains the exclusion");
 
-console.log("verify-math: spreadsheet cases and the age headline matched.");
+// The sheet still stores 2 years and 12 months. Only the words change.
+assert(fromHome.timeSaved.years === 2 && fromHome.timeSaved.months === 12, "stored time saved stays 2 years, 12 months");
+assert(formatDuration(fromHome.timeSaved) === "3 years", `carry display: ${formatDuration(fromHome.timeSaved)}`);
+assert(formatDuration({ years: 2, months: 12 }) === "3 years", "2 years, 12 months");
+assert(formatDuration({ years: 0, months: 12 }) === "1 year", "0 years, 12 months");
+assert(formatDuration({ years: 3, months: 0 }) === "3 years", "drop zero months");
+assert(formatDuration({ years: 0, months: 5 }) === "5 months", "drop zero years");
+assert(formatDuration({ years: 1, months: 0 }) === "1 year", "singular year");
+assert(formatDuration({ years: 0, months: 1 }) === "1 month", "singular month");
+assert(formatDuration({ years: 1, months: 1 }) === "1 year, 1 month", "singular both");
+assert(formatDuration({ years: 2, months: 5 }) === "2 years, 5 months", "plural both");
+assert(formatDuration({ years: 0, months: 0 }) === "0 months", "empty duration");
+assert(formatAge({ years: 2, months: 12 }) === "3 years", `age carry: ${formatAge({ years: 2, months: 12 })}`);
+assert(formatAge({ years: 0, months: 5 }) === "5 months", "age drops zero years");
+assert(formatAge({ years: 1, months: 0 }) === "1 year", "age singular year");
+assert(formatAge({ years: 55, months: 2 }) === "55 years, 2 months", "age headline wording");
+assert(formatAge({ years: 0, months: 0 }) === "under 1 year old", "newborn payoff age");
+assert(formatAge(age) === "55 years, 2 months", `headline age phrase: ${formatAge(age)}`);
+
+console.log("verify-math: spreadsheet cases, the 12-month carry, and the age headline matched.");
