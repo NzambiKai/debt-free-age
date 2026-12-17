@@ -22,7 +22,7 @@ import {
   summarizeDebts,
 } from "../js/calc.js";
 import { headlineCopy } from "../js/render.js";
-import { formatAge, formatDate, formatDateParts, formatDuration, formatTimeUntil, payoffAgeInYears } from "../js/format.js";
+import { currencyById, DEFAULT_CURRENCY_ID, formatAge, formatDate, formatDateParts, formatDuration, formatTimeUntil, payoffAgeInYears } from "../js/format.js";
 
 const today = new Date(2026, 11, 16);
 
@@ -266,7 +266,10 @@ const age = ageAtPayoff(34, activeColumn(fromHome).monthOffset);
 assert(age.years === 55 && age.months === 2, `age at payoff: got ${age.years} years ${age.months} months`);
 
 const state = createInitialState();
+assert(state.currency === DEFAULT_CURRENCY_ID, "page starts on the default currency");
+assert(currencyById(state.currency).symbol === "$", "default currency symbol is $");
 const added = addDebt(state);
+assert(state.currency === DEFAULT_CURRENCY_ID, "a new debt keeps the page currency");
 assert(added.type === "credit", "second debt defaults to a credit card");
 setDebtField(added, "type", "car");
 assert(added.name === "Car loan", "untouched name follows the type");
