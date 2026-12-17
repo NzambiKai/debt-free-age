@@ -15,21 +15,16 @@
 </head>
 <body>
   <a class="skip-link" href="#answer">Skip to your debt-free date</a>
-  <header class="site-header">
-    <div class="container">
-      <p class="wordmark">Debt Free Age</p>
-      <p class="lede">See how long until your debts are paid off, and how old you will be when you are debt-free.</p>
-    </div>
-  </header>
   <noscript>
     <p class="noscript">Turn on JavaScript to calculate in your browser. Your numbers are still not sent anywhere.</p>
   </noscript>
   <main class="container">
     <section class="answer" id="answer" aria-live="polite">
-      <p class="eyebrow" id="answer-kicker">Estimate</p>
-      <h1 id="headline-date">Your debt-free date will show here</h1>
-      <p class="headline-age" id="headline-age"></p>
-      <p class="headline-note" id="headline-note">Add a balance, a yearly interest rate, and a repayment on a debt.</p>
+      <p class="eyebrow" id="answer-kicker" hidden></p>
+      <p class="estimate-line" id="headline-prompt">Estimate your <span class="estimate-display">debt-free age</span> and date</p>
+      <h1 id="headline-date" hidden></h1>
+      <p class="headline-age" id="headline-age" hidden></p>
+      <p class="headline-note" id="headline-note">Add your balance, interest rate, and repayment below to see yours.</p>
     </section>
 
     <div class="you-row">

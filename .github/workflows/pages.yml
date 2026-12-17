@@ -29,10 +29,11 @@ jobs:
 
       - name: Collect site files
         run: |
-          mkdir -p _site/css _site/js
+          mkdir -p _site/css _site/js _site/fonts
           cp index.html favicon.svg .nojekyll _site/
           cp css/bootstrap.min.css css/app.css _site/css/
           cp js/*.js _site/js/
+          cp fonts/*.woff2 fonts/OFL.txt _site/fonts/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

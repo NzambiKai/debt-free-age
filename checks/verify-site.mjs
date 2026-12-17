@@ -62,6 +62,11 @@ assert(
 assert(source.includes("Edit name"), "name edit control has an accessible name");
 assert(source.includes("aria-expanded"), "extra repayment toggle exposes expanded state");
 assert(source.includes("+ Add extra repayment"), "extra repayment starts behind a toggle");
+assert(appCss.includes('url("../fonts/fraunces-latin-400-normal.woff2")'), "Fraunces regular is a local file");
+assert(appCss.includes('url("../fonts/fraunces-latin-700-normal.woff2")'), "Fraunces bold is a local file");
+assert(readFileSync("fonts/fraunces-latin-400-normal.woff2").length > 1000, "Fraunces regular is bundled");
+assert(readFileSync("fonts/fraunces-latin-700-normal.woff2").length > 1000, "Fraunces bold is bundled");
+assert(readFileSync(".github/workflows/pages.yml", "utf8").includes("fonts/*.woff2"), "Pages deploy includes the fonts");
 
 for (const file of js) {
   assert(!/from\s+["']https?:/.test(file.text), `${file.name} imports a remote module`);
