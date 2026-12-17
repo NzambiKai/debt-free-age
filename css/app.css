@@ -247,11 +247,22 @@ select {
 .name-block {
   grid-column: 1;
   grid-row: 1;
+  min-width: 0;
+  margin: 0.15rem 0 1rem;
+}
+
+.name-view {
   display: flex;
   align-items: center;
   gap: 0.15rem;
   min-width: 0;
-  margin: 0.15rem 0 1rem;
+}
+
+.name-editor {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem 1rem;
+  min-width: 0;
 }
 
 .debt-title {
@@ -279,8 +290,6 @@ select {
 .name-edit:hover { color: var(--ink); background: rgba(14, 88, 66, 0.06); }
 
 .name-edit svg { width: 1.05rem; height: 1.05rem; }
-
-.name-input { max-width: 22rem; }
 
 .debt-fields {
   display: grid;
@@ -467,6 +476,7 @@ select {
 }
 
 @media (min-width: 768px) {
+  .name-editor { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .debt-card { padding: 1.6rem 1.75rem; }
   .answer { padding-top: 4.5rem; }
   .debt-fields,

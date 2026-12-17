@@ -30,9 +30,10 @@ export function typeLabel(type) {
   return match ? match.label : "Debt";
 }
 
+/** The card’s label: a custom name, or the type’s own label when that name is blank. */
 export function displayName(debt) {
-  const typed = debt.name.trim();
-  return typed || typeLabel(debt.type);
+  const custom = String(debt.name ?? "").trim();
+  return custom || typeLabel(debt.type);
 }
 
 export function createDebt(id, type = "home") {
@@ -40,8 +41,7 @@ export function createDebt(id, type = "home") {
   return {
     id: String(id),
     type: safeType,
-    name: typeLabel(safeType),
-    nameTouched: false,
+    name: "",
     balance: "",
     rate: "",
     repayment: "",
@@ -72,32 +72,19 @@ export function removeDebt(state, id) {
   state.debts = state.debts.filter((debt) => debt.id !== id);
 }
 
-/** Save a renamed debt. A blank name returns to the type’s default and follows later type changes. */
+/** Store a custom name. Blank clears it, and the card then shows the type’s label. */
 export function commitDebtName(debt, raw) {
-  const trimmed = String(raw ?? "").trim();
-  if (trimmed === "") {
-    debt.name = typeLabel(debt.type);
-    debt.nameTouched = false;
-    return;
-  }
-  debt.name = trimmed;
-  debt.nameTouched = true;
+  debt.name = String(raw ?? "").trim();
 }
 
 export function setDebtField(debt, field, value) {
   if (field === "name") {
-    debt.name = value;
-    debt.nameTouched = true;
+    commitDebtName(debt, value);
     return;
   }
   if (field === "type") {
     if (!DEBT_TYPES.some((item) => item.id === value)) return;
-    const previous = typeLabel(debt.type);
     debt.type = value;
-    if (!debt.nameTouched || debt.name.trim() === "" || debt.name === previous) {
-      debt.name = typeLabel(value);
-      debt.nameTouched = false;
-    }
     return;
   }
   if (field in debt) debt[field] = value;
