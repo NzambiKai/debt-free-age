@@ -22,7 +22,7 @@ import {
   summarizeDebts,
 } from "../js/calc.js";
 import { headlineCopy } from "../js/render.js";
-import { formatAge, formatDuration } from "../js/format.js";
+import { formatAge, formatDate, formatDateParts, formatDuration, formatTimeUntil, payoffAgeInYears } from "../js/format.js";
 
 const today = new Date(2026, 11, 16);
 
@@ -295,10 +295,23 @@ assert(summary.payableCount === 1, "payable count");
 assert(summary.excluded.length === 1 && summary.excluded[0].name === "Store card", "excluded debt");
 assert(excelSerial(summary.payoffDate) === 54104, "headline uses the last payable debt");
 
+const atPayoff = ageAtPayoff(34, summary.monthOffset);
+assert(atPayoff.years === 55 && atPayoff.months === 2, "card age stays years and months");
+assert(payoffAgeInYears(34, summary.monthOffset) === 55, "headline age is whole years");
 const copy = headlineCopy(summary, { status: "ok", years: 34 });
 assert(copy.isDate === true, "headline has a date");
-assert(copy.age.includes("55") && copy.age.includes("2"), `headline age: ${copy.age}`);
+assert(copy.kicker === "Estimate", "result label");
+assert(copy.plain === "You’ll be debt-free at 55", `headline: ${copy.plain}`);
+assert(copy.emphasis === "55", "age number is the emphasised part");
+assert(copy.age === `${formatDate(summary.payoffDate)} • ${formatTimeUntil(summary.monthOffset)} from now`, `time line: ${copy.age}`);
 assert(copy.note.includes("Store card"), "headline explains the exclusion");
+const noAge = headlineCopy(summary, { status: "missing" });
+const dateParts = formatDateParts(summary.payoffDate);
+assert(noAge.kicker === "Estimated debt-free date", "no-age label");
+assert(noAge.lead === dateParts.lead && noAge.emphasis === dateParts.emphasis, `no-age headline: ${noAge.lead}${noAge.emphasis}`);
+assert(noAge.age === `${formatTimeUntil(summary.monthOffset)} from now`, "no-age time line");
+const empty = headlineCopy({ payableCount: 0, excluded: [], invalid: 0 }, { status: "missing" });
+assert(empty.prompt === true && empty.kicker === "" && empty.note === "Add your debts below to see it.", "empty headline");
 
 // The sheet still stores 2 years and 12 months. Only the words change.
 assert(fromHome.timeSaved.years === 2 && fromHome.timeSaved.months === 12, "stored time saved stays 2 years, 12 months");

@@ -89,6 +89,28 @@ export function formatDuration(parts) {
   return bits.join(", ");
 }
 
+/** Whole years of age at payoff. Age is collected in years, so months are not shown. */
+export function payoffAgeInYears(ageYears, monthOffset) {
+  if (!Number.isFinite(ageYears) || ageYears < 0 || !Number.isFinite(monthOffset)) return null;
+  return Math.floor(ageYears + monthOffset / 12);
+}
+
+/** Time from today until the payoff date, with the same year/month carry as other durations. */
+export function formatTimeUntil(monthOffset) {
+  if (!Number.isFinite(monthOffset)) return "";
+  const years = Math.trunc(monthOffset / 12);
+  const months = monthOffset - years * 12;
+  return formatDuration({ years, months });
+}
+
+/** Split a formatted date so the year can be emphasised. The lead keeps its trailing separator. */
+export function formatDateParts(date) {
+  const year = new Intl.DateTimeFormat(undefined, { year: "numeric" }).format(date);
+  const full = formatDate(date);
+  if (full.endsWith(year)) return { lead: full.slice(0, -year.length), emphasis: year };
+  return { lead: full, emphasis: "" };
+}
+
 /** Same wording as a duration. A payoff age of nothing yet stays “under 1 year old”. */
 export function formatAge(parts) {
   if (!parts) return "";

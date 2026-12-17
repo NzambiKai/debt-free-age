@@ -10,8 +10,11 @@ import {
   formatAmount,
   formatCount,
   formatDate,
+  formatDateParts,
   formatDuration,
   formatList,
+  formatTimeUntil,
+  payoffAgeInYears,
 } from "./format.js";
 import { DEBT_TYPES, FREQUENCIES, displayName, typeHasOffset } from "./state.js";
 
@@ -366,6 +369,7 @@ function message(text, kind) {
 export function renderHeadline(summary, age) {
   const answer = document.querySelector("#answer");
   const kicker = document.querySelector("#answer-kicker");
+  const prompt = document.querySelector("#headline-prompt");
   const date = document.querySelector("#headline-date");
   const ageLine = document.querySelector("#headline-age");
   const note = document.querySelector("#headline-note");
@@ -375,14 +379,30 @@ export function renderHeadline(summary, age) {
   const copy = headlineCopy(summary, age);
 
   answer.classList.toggle("is-waiting", !copy.isDate);
+  kicker.hidden = !copy.kicker;
   kicker.textContent = copy.kicker;
-  date.textContent = copy.date;
+  prompt.hidden = !copy.prompt;
+  fillHeadline(date, copy);
+  ageLine.hidden = !copy.age;
   ageLine.textContent = copy.age;
+  note.hidden = !copy.note;
   note.textContent = copy.note;
   sticky.hidden = !copy.isDate;
   document.body.classList.toggle("has-summary", copy.isDate);
-  stickyDate.textContent = copy.date;
+  stickyDate.textContent = copy.plain;
   stickyAge.textContent = copy.age;
+}
+
+function fillHeadline(node, copy) {
+  node.hidden = !copy.lead && !copy.emphasis;
+  node.replaceChildren();
+  if (copy.lead) node.append(document.createTextNode(copy.lead));
+  if (copy.emphasis) {
+    const emphasis = document.createElement("span");
+    emphasis.className = "estimate-display";
+    emphasis.textContent = copy.emphasis;
+    node.append(emphasis);
+  }
 }
 
 export function headlineCopy(summary, age) {
@@ -390,8 +410,11 @@ export function headlineCopy(summary, age) {
     if (summary.excluded.length > 0) {
       return {
         isDate: false,
-        kicker: "Not yet",
-        date: "No debt-free date yet",
+        prompt: false,
+        kicker: "Estimate",
+        lead: "No debt-free date yet",
+        emphasis: "",
+        plain: "No debt-free date yet",
         age: "",
         note: `${exclusionSentence(summary.excluded)} Raise the payment above the interest to include ${summary.excluded.length === 1 ? "it" : "them"}.`,
       };
@@ -399,33 +422,32 @@ export function headlineCopy(summary, age) {
     if (summary.invalid > 0) {
       return {
         isDate: false,
-        kicker: "Check the amounts",
-        date: "Those amounts need another look",
+        prompt: false,
+        kicker: "Estimate",
+        lead: "Those amounts need another look",
+        emphasis: "",
+        plain: "Those amounts need another look",
         age: "",
         note: "Each balance, rate, repayment, offset, and extra needs to be zero or more.",
       };
     }
     return {
       isDate: false,
-      kicker: "Estimate",
-      date: "Your debt-free date will show here",
+      prompt: true,
+      kicker: "",
+      lead: "",
+      emphasis: "",
+      plain: "",
       age: "",
-      note: "Add a balance, a yearly interest rate, and a repayment on a debt.",
+      note: "Add your debts below to see it.",
     };
   }
 
   const when = summary.monthOffset === 0
     ? `Today, ${formatDate(summary.payoffDate)}`
     : formatDate(summary.payoffDate);
-
-  let ageText = "";
-  if (age.status === "ok") {
-    ageText = `You’ll be ${formatAge(ageAtPayoff(age.years, summary.monthOffset))}.`;
-  } else if (age.status === "invalid") {
-    ageText = "Enter an age from 0 to 130 to see how old you’ll be.";
-  } else {
-    ageText = "Enter your age to see how old you’ll be.";
-  }
+  const timeLeft = `${formatTimeUntil(summary.monthOffset)} from now`;
+  const parts = formatDateParts(summary.payoffDate);
 
   const bits = [];
   if (summary.payableCount > 1) {
@@ -433,13 +455,32 @@ export function headlineCopy(summary, age) {
     bits.push(summary.names.length > 1 ? `${list} are the last to finish.` : `${list} is the last to finish.`);
   }
   if (summary.excluded.length > 0) bits.push(exclusionSentence(summary.excluded));
+  const note = bits.join(" ");
 
+  if (age.status !== "ok") {
+    return {
+      isDate: true,
+      prompt: false,
+      kicker: "Estimated debt-free date",
+      lead: summary.monthOffset === 0 ? when : parts.lead,
+      emphasis: summary.monthOffset === 0 ? "" : parts.emphasis,
+      plain: when,
+      age: timeLeft,
+      note,
+    };
+  }
+
+  const years = payoffAgeInYears(age.years, summary.monthOffset);
+  const plain = `You’ll be debt-free at ${years}`;
   return {
     isDate: true,
-    kicker: "Debt-free",
-    date: when,
-    age: ageText,
-    note: bits.join(" "),
+    prompt: false,
+    kicker: "Estimate",
+    lead: "You’ll be debt-free at ",
+    emphasis: String(years),
+    plain,
+    age: `${when} • ${timeLeft}`,
+    note,
   };
 }
 
