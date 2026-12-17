@@ -276,11 +276,17 @@ select {
   cursor: pointer;
 }
 
-.name-edit:hover { color: var(--ink); background: rgba(14, 88, 66, 0.06); }
+.name-edit:hover,
+.name-edit[aria-expanded="true"] { color: var(--ink); background: rgba(14, 88, 66, 0.08); }
 
 .name-edit svg { width: 1.05rem; height: 1.05rem; }
 
-.name-input { max-width: 22rem; }
+.identity-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.85rem 1rem;
+  align-items: end;
+}
 
 .debt-fields {
   display: grid;
@@ -489,5 +495,6 @@ select {
   .add-button,
   .icon-button,
   .name-edit,
+  .identity-edit,
   .extras-toggle { display: none; }
 }
